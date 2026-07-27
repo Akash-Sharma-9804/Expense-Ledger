@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const EXPENSE_CATEGORIES = [
   'Rent/EMI',
@@ -31,7 +31,7 @@ const TABS = [
   { id: 'investment', label: 'Investment' },
 ];
 
-export default function EntryForm({ month, onAddSalary, onAddExpense, onAddInvestment }) {
+export default function EntryForm({ month, existingSalary, onAddSalary, onAddExpense, onAddInvestment }) {
   const [tab, setTab] = useState('fixed');
   const [submitting, setSubmitting] = useState(false);
 
@@ -40,6 +40,15 @@ export default function EntryForm({ month, onAddSalary, onAddExpense, onAddInves
   const [category, setCategory] = useState(EXPENSE_CATEGORIES[0]);
   const [invType, setInvType] = useState(INVESTMENT_TYPES[0]);
   const [note, setNote] = useState('');
+
+  // When switching to the salary tab (or the month changes), prefill with
+  // whatever salary is already on record — editing is then just changing
+  // this number and hitting save, which overwrites that month's salary.
+  useEffect(() => {
+    if (tab === 'salary') {
+      setAmount(existingSalary ? String(existingSalary) : '');
+    }
+  }, [tab, month, existingSalary]);
 
   function resetFields() {
     setTitle('');
@@ -56,14 +65,16 @@ export default function EntryForm({ month, onAddSalary, onAddExpense, onAddInves
     try {
       if (tab === 'salary') {
         await onAddSalary({ month, amount: numAmount, note });
+        setNote('');
       } else if (tab === 'fixed' || tab === 'variable') {
         if (!title.trim()) return;
         await onAddExpense({ month, title, category, type: tab, amount: numAmount });
+        resetFields();
       } else if (tab === 'investment') {
         if (!title.trim()) return;
         await onAddInvestment({ month, title, type: invType, amount: numAmount });
+        resetFields();
       }
-      resetFields();
     } finally {
       setSubmitting(false);
     }

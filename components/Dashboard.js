@@ -7,7 +7,7 @@ import PassbookSummary from './PassbookSummary';
 import ProjectionStrip from './ProjectionStrip';
 import EntryForm from './EntryForm';
 import LedgerList from './LedgerList';
-import { currentMonthKey, shiftMonth } from '@/lib/format';
+import { currentMonthKey, shiftMonth, isCurrentOrFutureMonth } from '@/lib/format';
 
 async function jsonFetch(url, options) {
   const res = await fetch(url, options);
@@ -46,6 +46,13 @@ export default function Dashboard() {
     setLoading(true);
     setError('');
     try {
+      // Auto-carry forward last known salary + fixed expenses into this month
+      // if it doesn't have its own yet — only when moving into the current or
+      // a future month, never rewriting older history when browsing back.
+      if (isCurrentOrFutureMonth(m)) {
+        await jsonFetch(`/api/carry-forward?month=${m}`, { method: 'POST' });
+      }
+
       const [summaryData, expensesData, investmentsData] = await Promise.all([
         jsonFetch(`/api/summary?month=${m}`),
         jsonFetch(`/api/expenses?month=${m}`),
@@ -92,6 +99,15 @@ export default function Dashboard() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
+    });
+    await loadAll(month);
+  }
+
+  async function handleEditExpense(id, updates) {
+    await jsonFetch(`/api/expenses/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updates),
     });
     await loadAll(month);
   }
@@ -148,6 +164,7 @@ export default function Dashboard() {
       <div className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-2">
         <EntryForm
           month={month}
+          existingSalary={summary?.salary || 0}
           onAddSalary={handleAddSalary}
           onAddExpense={handleAddExpense}
           onAddInvestment={handleAddInvestment}
@@ -155,12 +172,14 @@ export default function Dashboard() {
         <LedgerList
           expenses={expenses}
           investments={investments}
+          loading={loading}
+          onEditExpense={handleEditExpense}
           onDeleteExpense={handleDeleteExpense}
           onDeleteInvestment={handleDeleteInvestment}
         />
       </div>
 
-     <footer className="mt-10 border-t border-ink/10 pt-5 text-center font-body text-sm text-slate-muted">
+      <footer className="mt-10 border-t border-ink/10 pt-5 text-center font-body text-sm text-slate-muted">
   Created by{" "}
   <a
     href="https://akash-sharma-9804.github.io/portfolio/"
