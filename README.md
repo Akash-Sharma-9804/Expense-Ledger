@@ -57,7 +57,7 @@ current month.
 so you don't need Render at all):
 
 1. Push this project to a GitHub repo.
-2. Go to [vercel.com](https://vercel.com) → **New Project** → import the repo.
+2. Go to [vercel.com](https://akash-sharma-9804.github.io) → **New Project** → import the repo.
 3. In the project's **Environment Variables**, add both:
    - `MONGODB_URI` = your connection string from step 1
    - `JWT_SECRET` = the random string you generated in step 2
